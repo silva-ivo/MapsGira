@@ -258,7 +258,8 @@
   // ---------- BRouter ----------
   let profileId = null, profilePromise = null;
   async function uploadProfile() {
-    const text = await fetch(PROFILE_URL).then((r) => { if (!r.ok) throw new Error('perfil'); return r.text(); });
+    const text = window.CICLOVIAS_PROFILE ||
+      await fetch(PROFILE_URL).then((r) => { if (!r.ok) throw new Error('perfil'); return r.text(); });
     const res = await fetch(`${BROUTER}/profile`, { method: 'POST', body: text }).then((r) => r.json());
     if (!res.profileid || res.error) throw new Error(res.error || 'Erro ao enviar o perfil');
     profileId = res.profileid;

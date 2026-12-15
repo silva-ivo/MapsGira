@@ -15,7 +15,7 @@ Página web (pensada para o telemóvel) que calcula percursos de bicicleta em Li
 
 ## Como funciona
 
-- Rotas: [BRouter](https://brouter.de) público. O perfil `data/ciclovias.brf` é o `trekking` com o parâmetro `road_penalty` e a regra `is_cycle_infra`. A página envia-o com `POST /brouter/profile` e passa o rigor com `&profile:road_penalty=N`.
+- Rotas: [BRouter](https://brouter.de) público. O perfil `data/ciclovias.brf` (copiado para `data/profile.js`; se mudares o .brf, gera de novo o .js) é o `trekking` com o parâmetro `road_penalty` e a regra `is_cycle_infra`. A página envia-o com `POST /brouter/profile` e passa o rigor com `&profile:road_penalty=N`.
 - A % em ciclovia é calculada a partir de `properties.messages` (coluna `WayTags`) com a mesma regra do perfil.
 - A pé: perfil `hiking-mountain` do BRouter, a 4,5 km/h.
 - Moradas: [Photon](https://photon.komoot.io) (OpenStreetMap), limitado à zona de Lisboa.
@@ -30,7 +30,7 @@ Página web (pensada para o telemóvel) que calcula percursos de bicicleta em Li
 
 ## Correr localmente
 
-A página tem de ser servida por HTTP (o perfil é lido com `fetch`):
+Basta abrir o `index.html` no browser. Para testar a localização, sirva por HTTP:
 
 ```sh
 cd MapsGira
