@@ -341,6 +341,7 @@
     }
     const dist = +f.properties['track-length'] || total;
     return {
+      line: coords.map((c) => [c[1], c[0]]),
       pieces: pieces.filter((p) => p.pts.length > 1),
       dist,
       time: +f.properties['total-time'],
@@ -426,6 +427,55 @@
     });
   }
 
+  // ---------- Abrir noutras apps ----------
+  // Pontos ao longo da linha a frações da distância (para "forçar" o Google Maps a seguir o nosso traçado)
+  function pointsAlong(line, fracs) {
+    const seg = [0];
+    for (let i = 1; i < line.length; i++) seg.push(seg[i - 1] + haversine({ lat: line[i - 1][0], lon: line[i - 1][1] }, { lat: line[i][0], lon: line[i][1] }));
+    const total = seg[seg.length - 1];
+    return fracs.map((f) => { const d = f * total; let i = seg.findIndex((s) => s >= d); if (i < 0) i = line.length - 1; return line[i]; });
+  }
+  const ll = (p) => (Array.isArray(p) ? `${p[0].toFixed(6)},${p[1].toFixed(6)}` : `${p.lat.toFixed(6)},${p.lon.toFixed(6)}`);
+  // Google Maps aceita até 3 pontos intermédios nos browsers de telemóvel; usamos 3 para funcionar em todo o lado.
+  function gmapsUrl(a, b, mode, line) {
+    let u = `https://www.google.com/maps/dir/?api=1&origin=${ll(a)}&destination=${ll(b)}&travelmode=${mode}`;
+    if (line && line.length > 10) u += `&waypoints=${encodeURIComponent(pointsAlong(line, [0.25, 0.5, 0.75]).map(ll).join('|'))}`;
+    return u;
+  }
+  function downloadGpx() {
+    const plan = state.plan; if (!plan) return;
+    const trk = (name, pts) => `<trk><name>${esc(name)}</name><trkseg>${pts.map((p) => `<trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"/>`).join('')}</trkseg></trk>`;
+    const parts = [];
+    if (plan.type === 'walk' && plan.walk) parts.push(trk('A pé', plan.walk.coords));
+    if (plan.w1) parts.push(trk('A pé até à estação', plan.w1.coords));
+    if (plan.bike) parts.push(trk('Bicicleta', plan.bike.line));
+    if (plan.w2) parts.push(trk('A pé até ao destino', plan.w2.coords));
+    const wpt = (p, n) => `<wpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}"><name>${esc(n)}</name></wpt>`;
+    const w = [wpt(state.from, 'Partida'), wpt(state.to, 'Destino')];
+    if (plan.sA) w.push(wpt(plan.sA, `Gira ${plan.sA.label}`), wpt(plan.sB, `Gira ${plan.sB.label}`));
+    const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="MapsGira" xmlns="http://www.topografix.com/GPX/1/1">${w.join('')}${parts.join('')}</gpx>\n`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([gpx], { type: 'application/gpx+xml' }));
+    a.download = 'mapsgira-percurso.gpx';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  function exportHtml(plan) {
+    const btn = (href, txt) => `<a class="ext-btn" href="${esc(href)}" target="_blank" rel="noopener">${txt}</a>`;
+    let h = '<div class="export">';
+    if (plan.type === 'walk') h += btn(gmapsUrl(state.from, state.to, 'walking'), 'Google Maps a pé');
+    if (plan.type === 'gira') {
+      if (plan.w1) h += btn(gmapsUrl(state.from, plan.sA, 'walking'), '1 · A pé até à estação');
+      h += btn(gmapsUrl(plan.sA, plan.sB, 'bicycling', plan.bike.line), `${plan.w1 ? '2' : '1'} · Bicicleta no Google Maps`);
+      if (plan.w2) h += btn(gmapsUrl(plan.sB, state.to, 'walking'), `${plan.w1 ? '3' : '2'} · A pé até ao destino`);
+    }
+    if (plan.type === 'own') h += btn(gmapsUrl(state.from, state.to, 'bicycling', plan.bike.line), 'Bicicleta no Google Maps');
+    h += '<button class="ext-btn gpx" data-gpx="1">Descarregar GPX (traçado exato)</button></div>';
+    if (plan.type !== 'walk') h += '<p class="note">O Google Maps recalcula a rota à sua maneira: passa por 3 pontos do nosso percurso mas pode usar outras ruas entre eles. Para seguir o traçado exato, abre o GPX numa app como OsmAnd, Organic Maps ou Komoot.</p>';
+    return h;
+  }
+  $('summary').addEventListener('click', (e) => { if (e.target.closest('[data-gpx]')) downloadGpx(); });
+
   // ---------- Resumo ----------
   function renderSummary(plan) {
     const el = $('summary');
@@ -435,7 +485,7 @@
       const w = plan.walk || { dist: haversine(state.from, state.to), time: haversine(state.from, state.to) / WALK_SPEED };
       dist = w.dist; time = w.time;
       html = `<div class="totals"><span class="big">${fmtTime(time)}</span><span class="muted">${fmtDist(dist)} a pé</span></div>
-        <div class="details"><p class="note">É tão perto que não compensa ir buscar uma Gira (a estação mais próxima é a mesma nos dois lados ou a distância é curta).</p></div>`;
+        <div class="details"><p class="note">É tão perto que não compensa ir buscar uma Gira (a estação mais próxima é a mesma nos dois lados ou a distância é curta).</p>${exportHtml(plan)}</div>`;
     } else {
       const b = plan.bike;
       const w1 = plan.w1, w2 = plan.w2;
@@ -457,6 +507,7 @@
       }
       html += `</ol>
         <div class="legend"><span><i class="l-infra"></i>Ciclovia</span><span><i class="l-road"></i>Rua</span>${plan.type === 'gira' ? '<span><i class="l-walk"></i>A pé</span>' : ''}</div>
+        ${exportHtml(plan)}
         ${plan.type === 'gira' ? '<p class="note">Disponibilidade de bicicletas e docas não incluída: confirma na app Gira antes de sair.</p>' : ''}
         </div>`;
     }

@@ -186,3 +186,13 @@ body.has-sheet .leaflet-bottom { bottom: var(--sheet-h, 160px); }
   body.has-sheet .fab { bottom: calc(24px + var(--safe-bottom)); }
   body.has-sheet .leaflet-bottom { bottom: 0; }
 }
+
+/* Abrir noutras apps */
+.export { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.ext-btn {
+  display: block; text-align: center; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--line); background: #fff; color: var(--text);
+  font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer;
+}
+.ext-btn:active { background: #f1f3f5; }
+.ext-btn.gpx { color: var(--gira); }
