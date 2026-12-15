@@ -267,3 +267,6 @@ body.nav3d #map { visibility: hidden; }
   filter: drop-shadow(0 2px 4px rgba(0,0,0,.35));
 }
 body.nav3d .maplibregl-ctrl-bottom-right { bottom: 84px; }
+
+dialog h3 { margin: 14px 0 4px; font-size: 15px; }
+#btn-install { margin: 4px 0 8px; }

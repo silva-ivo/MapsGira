@@ -1049,6 +1049,27 @@
     const r = +h.get('rigor'); if (h.has('rigor') && r >= 0 && r < RIGOR.length) state.rigor = r;
   }
 
+  // ---------- Install as an app (PWA) ----------
+  // The service worker needs https (or localhost); on file:// the page simply runs without it.
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+  let installPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    // Android/desktop Chrome: show our own "Instalar app" button in the info dialog
+    e.preventDefault(); installPrompt = e; $('btn-install').hidden = false;
+  });
+  $('btn-install').addEventListener('click', async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice.catch(() => {});
+    installPrompt = null; $('btn-install').hidden = true;
+  });
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  $('install-ios').hidden = standalone || !isIOS;
+  $('install-android').hidden = standalone || isIOS;
+
   // ---------- Start-up ----------
   readHash();
   rigorInput.value = state.rigor; updateRigorLabel();
