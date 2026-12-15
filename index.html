@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f7b4b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>MapsGira · rotas por ciclovias</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="map" aria-label="Mapa"></div>
+
+  <!-- Painel de pesquisa -->
+  <section id="panel" class="card">
+    <div class="field" data-which="from">
+      <span class="dot dot-from" aria-hidden="true"></span>
+      <input id="in-from" type="search" placeholder="De: morada, estação ou toque no mapa" autocomplete="off" enterkeyhint="search">
+      <button class="icon-btn" id="btn-here" title="Usar a minha localização" aria-label="Usar a minha localização">◎</button>
+    </div>
+    <div class="field" data-which="to">
+      <span class="dot dot-to" aria-hidden="true"></span>
+      <input id="in-to" type="search" placeholder="Para: morada, estação ou toque no mapa" autocomplete="off" enterkeyhint="search">
+      <button class="icon-btn" id="btn-swap" title="Trocar" aria-label="Trocar partida e destino">⇅</button>
+    </div>
+    <ul id="suggest" class="suggest" hidden></ul>
+
+    <div class="row options">
+      <div class="seg" role="radiogroup" aria-label="Bicicleta">
+        <button class="seg-btn active" data-mode="gira" role="radio" aria-checked="true">Gira</button>
+        <button class="seg-btn" data-mode="own" role="radio" aria-checked="false">Bicicleta própria</button>
+      </div>
+      <button class="link-btn" id="btn-info" aria-label="Sobre">ⓘ</button>
+    </div>
+    <div class="row rigor">
+      <label for="rigor">Rigor</label>
+      <input id="rigor" type="range" min="0" max="4" step="1" value="3">
+      <span id="rigor-label">Muito ciclovias</span>
+    </div>
+  </section>
+
+  <!-- Botão de posição ao vivo -->
+  <button id="btn-track" class="fab" title="Mostrar a minha posição" aria-label="Mostrar a minha posição" aria-pressed="false">
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3A8.99 8.99 0 0 0 13 3.06V1h-2v2.06A8.99 8.99 0 0 0 3.06 11H1v2h2.06A8.99 8.99 0 0 0 11 20.94V23h2v-2.06A8.99 8.99 0 0 0 20.94 13H23v-2h-2.06zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg>
+  </button>
+
+  <!-- Resumo do percurso -->
+  <section id="sheet" class="card sheet" hidden>
+    <button id="sheet-toggle" class="grip" aria-label="Expandir ou recolher resumo"></button>
+    <div id="summary"></div>
+  </section>
+
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <div id="loading" hidden><div class="spinner"></div></div>
+
+  <dialog id="info">
+    <h2>MapsGira</h2>
+    <p>Calcula percursos de bicicleta em Lisboa dando prioridade a ciclovias, e as estações Gira mais próximas da partida e do destino.</p>
+    <ul>
+      <li><b class="c-infra">Verde</b>: ciclovia ou via com bicicleta designada. <b class="c-road">Laranja</b>: rua sem infraestrutura. <b class="c-walk">Tracejado</b>: a pé.</li>
+      <li><b>Rigor</b>: de “equilibrado” (mais curto) a “só ciclovias” (pode ser bem mais longo).</li>
+      <li>As ciclovias vêm do OpenStreetMap: ciclovias novas ainda não mapeadas lá não entram nas rotas.</li>
+      <li>Estações: 196 posições (EMEL/CityBikes). A disponibilidade de bicicletas e docas <b>não</b> é mostrada; confirma na app Gira.</li>
+      <li>Toca no mapa para escolher a partida (se estiver vazia) ou o destino.</li>
+    </ul>
+    <p class="small">Rotas: BRouter (brouter.de) · Moradas: Photon/Komoot · Mapa © OpenStreetMap, © CARTO</p>
+    <form method="dialog"><button class="primary">Fechar</button></form>
+  </dialog>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="data/stations.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
