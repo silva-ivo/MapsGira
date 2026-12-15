@@ -9,7 +9,7 @@
   const WALK_PROFILE = 'hiking-mountain';
   const WALK_SPEED = 4.5 / 3.6;            // m/s
   const LISBON = [38.7369, -9.1427];
-  const BBOX = [-9.25, 38.68, -9.07, 38.81]; // minLon, minLat, maxLon, maxLat
+  const BBOX = [-9.50, 38.55, -8.85, 38.95]; // área metropolitana (minLon, minLat, maxLon, maxLat); resultados de Lisboa primeiro
   const RIGOR = [                           // valor de road_penalty por nível
     { p: 1, label: 'Equilibrado' },
     { p: 2, label: 'Mais ciclovias' },
@@ -157,7 +157,22 @@
     if (q.length < 2) { hideSuggest(); return; }
     searchTimer = setTimeout(() => search(which, q), 300);
   }
+  // Coordenadas coladas ("38.72, -9.14") ou link completo do Google Maps (@lat,lon / q=lat,lon / !3dlat!4dlon)
+  function parseCoords(q) {
+    const pats = [/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/, /@(-?\d+\.\d+),(-?\d+\.\d+)/, /[?&](?:q|query|ll|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i, /^\s*(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)\s*$/];
+    for (const re of pats) {
+      const m = q.match(re);
+      if (m) { const lat = +m[1], lon = +m[2]; if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return { lat, lon }; }
+    }
+    return null;
+  }
   async function search(which, q) {
+    const c = parseCoords(q);
+    if (c) { renderSuggest(which, [{ ...c, title: 'Coordenadas', sub: coordLabel(c.lat, c.lon), label: coordLabel(c.lat, c.lon) }]); return; }
+    if (/goo\.gl|maps\.app/i.test(q)) {
+      renderSuggest(which, [{ hint: true, title: 'Links curtos do Google Maps não dão para ler aqui', sub: 'No Google Maps, carrega sem largar no local e copia as coordenadas (ex.: 38.7369, -9.1427).' }]);
+      return;
+    }
     const nq = norm(q);
     const st = stations.filter((s) => norm(s.label).includes(nq)).slice(0, 4)
       .map((s) => ({ lat: s.lat, lon: s.lon, title: s.name, sub: `Estação Gira ${s.id}`, label: `Gira ${s.label}`, gira: true }));
@@ -171,7 +186,9 @@
         const { title, sub } = photonLabel(f.properties);
         return { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], title, sub, label: sub ? `${title}, ${sub.split(',')[0]}` : title };
       });
-      renderSuggest(which, [...st, ...places]);
+      const all = [...st, ...places];
+      if (!all.length) all.push({ hint: true, title: 'Não encontrado', sub: 'Tenta a morada, cola as coordenadas do Google Maps (carrega sem largar no local) ou toca no mapa.' });
+      renderSuggest(which, all);
     } catch (e) {
       if (e.name !== 'AbortError' && !st.length) toast('Não foi possível pesquisar moradas.');
     }
@@ -183,7 +200,8 @@
     items.forEach((it, i) => {
       const li = document.createElement('li');
       li.innerHTML = `${it.gira ? '<span class="tag">GIRA</span>' : ''}${esc(it.title)}${it.sub ? `<span class="sub">${esc(it.sub)}</span>` : ''}`;
-      li.addEventListener('pointerdown', (e) => { e.preventDefault(); pick(which, i); });
+      if (it.hint) li.classList.add('hint');
+      else li.addEventListener('pointerdown', (e) => { e.preventDefault(); pick(which, i); });
       suggest.appendChild(li);
     });
     suggest.hidden = false;
@@ -207,7 +225,7 @@
         [...suggest.children].forEach((li, i) => li.classList.toggle('hl', i === hl));
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        if (suggestItems.length) pick(which, Math.max(0, hl));
+        if (suggestItems.length && !suggestItems[Math.max(0, hl)].hint) pick(which, Math.max(0, hl));
       } else if (e.key === 'Escape') hideSuggest();
     });
     input.addEventListener('blur', () => setTimeout(() => {
