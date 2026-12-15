@@ -1,5 +1,5 @@
-// Estações Gira (196). Fonte: CityBikes (api.citybik.es/v2/networks/gira), cópia de 15/12/2026.
-// Só posições; a disponibilidade em tempo real não é usada (dados parados desde 23/10/2026).
+// Gira stations (196). Source: CityBikes (api.citybik.es/v2/networks/gira), snapshot of 2026-12-15.
+// Locations only; real-time availability is not used (that feed has not updated since 2026-10-23).
 window.GIRA_STATIONS = [{"id":"101","name":"Alameda dos Oceanos / Rua dos Argonautas","lat":38.756161,"lon":-9.096804},
 {"id":"102","name":"Porta do Mar","lat":38.759156,"lon":-9.096439},
 {"id":"103","name":"Jardim da Água","lat":38.761218,"lon":-9.095019},

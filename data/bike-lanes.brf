@@ -1,5 +1,5 @@
-# MapsGira: perfil "trekking" do BRouter (https://brouter.de/brouter/profiles2/trekking.brf)
-# com um multiplicador de custo (road_penalty) para vias sem infraestrutura ciclável.
+# MapsGira: BRouter "trekking" profile (https://brouter.de/brouter/profiles2/trekking.brf)
+# with a cost multiplier (road_penalty) for ways without bike infrastructure.
 #
 # *** The trekking profile is for slow travel
 # *** and avoiding car traffic, but still with
@@ -11,7 +11,7 @@
 # Bike profile
 assign validForBikes = true
 
-# MapsGira: multiplicador para vias sem ciclovia (alterado pelo controlo de "rigor")
+# MapsGira: multiplier for ways without a bike lane (set by the "lane priority" control)
 assign road_penalty = 8 # %road_penalty% | Multiplier for ways without cycle infrastructure | number
 
 # Use the following switches to change behaviour
@@ -366,7 +366,7 @@ assign costfactor
   else 2.0
 
 
-# MapsGira: vias com infraestrutura ciclável mantêm o custo; as restantes são multiplicadas por road_penalty
+# MapsGira: ways with bike infrastructure keep their cost; all others are multiplied by road_penalty
 assign is_cycle_infra =
   or highway=cycleway
   or and highway=path|footway|pedestrian|track bicycle=designated

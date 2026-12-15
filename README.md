@@ -1,48 +1,84 @@
 # MapsGira
 
-Página web (pensada para o telemóvel) que calcula percursos de bicicleta em Lisboa com prioridade a ciclovias e mostra as estações Gira mais próximas da partida e do destino.
+A mobile-first web page that plans bike routes in Lisbon using as many bike lanes as possible, and shows the nearest [Gira](https://www.gira-bicicletasdelisboa.pt/) bike-share stations to your start and destination.
 
-## O que faz
+It is a static site: no build step, no server, no API keys. Fork it, turn on GitHub Pages, and you have your own copy.
 
-- Mapa em ecrã inteiro com caixas **De** e **Para**: morada, estação Gira, localização atual (◎) ou toque no mapa. Os marcadores podem ser arrastados.
-- **Gira**: a pé até à estação mais próxima → bicicleta até à estação mais próxima do destino → a pé até ao fim. Se for muito perto, sugere ir a pé.
-- **Bicicleta própria**: rota direta, sem estações.
-- Troço de bicicleta a **verde** (ciclovia) e **laranja** (rua); a pé a tracejado.
-- Resumo com tempo, distância, % em ciclovia e nomes das estações.
-- **Rigor**: de “Equilibrado” a “Só ciclovias” (muda o `road_penalty` do perfil: 1, 2, 4, 8, 25).
-- **Posição ao vivo** (botão redondo): 1.º toque liga e centra, 2.º volta a centrar, 3.º desliga. Mantém o ecrã ligado onde o browser deixa.
-- **Navegação** (“Iniciar navegação”): faixa com a próxima manobra e distância, voz opcional (🔊), aviso e recálculo automático quando sais da rota (> ~40 m, 3 leituras seguidas), e passagem automática a pé → bicicleta → a pé ao chegar às estações. Instruções do BRouter (`&timode=2`, `properties.voicehints`). Só funciona com a página aberta e o ecrã ligado.
-- O percurso fica no endereço (`#de=…&para=…`), por isso dá para guardar ou partilhar o link.
+## Features
 
-## Como funciona
+- Full-screen map with **From** and **To** fields: search an address or Gira station, use your current location (◎), tap the map, or paste coordinates / a full Google Maps link. Markers can be dragged.
+- **Gira mode**: walk to the nearest station → ride to the station nearest your destination → walk to the end. If the trip is very short, it suggests walking.
+- **Own bike mode**: a direct bike route, no stations.
+- The bike leg is drawn **green** on bike lanes and **orange** on roads; walking legs are dotted.
+- Summary with time, distance, % on bike lanes and station names.
+- **Lane priority** slider, from “Balanced” to “Bike lanes only” (sets the profile's `road_penalty`: 1, 2, 4, 8, 25).
+- **Navigation**: next-manoeuvre banner, optional voice, off-route warning with automatic recalculation, and automatic switching between walking and riding legs at the stations.
+- **Live position** button: first tap turns it on and centres, second re-centres, third turns it off. Keeps the screen awake where the browser allows.
+- **Base maps**: Clean and Colourful (OpenFreeMap vector tiles), Cycling (CyclOSM) and Satellite (Esri World Imagery).
+- **Export**: open each leg in Google Maps, or download a GPX of the exact route for apps like OsmAnd, Organic Maps or Komoot.
+- The route is kept in the URL (`#from=…&to=…`), so you can bookmark or share it.
 
-- Rotas: [BRouter](https://brouter.de) público. O perfil `data/ciclovias.brf` (copiado para `data/profile.js`; se mudares o .brf, gera de novo o .js) é o `trekking` com o parâmetro `road_penalty` e a regra `is_cycle_infra`. A página envia-o com `POST /brouter/profile` e passa o rigor com `&profile:road_penalty=N`.
-- A % em ciclovia é calculada a partir de `properties.messages` (coluna `WayTags`) com a mesma regra do perfil.
-- A pé: perfil `hiking-mountain` do BRouter, a 4,5 km/h.
-- Moradas: [Photon](https://photon.komoot.io) (OpenStreetMap), limitado à zona de Lisboa.
-- Estações: `data/stations.js`, 196 posições copiadas do CityBikes em 15/12/2026. Sem disponibilidade em tempo real (os dados estão parados desde 23/10/2026).
-- Mapa: Leaflet. Mapas de fundo à escolha (botão de camadas): Limpo e Colorido (OpenFreeMap, vetoriais via MapLibre), Ciclismo (CyclOSM) e Satélite (Esri World Imagery). Todos sem chave.
+## Deploy your own copy
 
-## Limitações
+1. **Fork** this repository (or clone it and push it to a new repository of your own).
+2. In your repository, open **Settings → Pages**.
+3. Under *Build and deployment*, set *Source* to **Deploy from a branch**, choose `main` and `/ (root)`, and click **Save**.
+4. After a minute your copy is live at `https://<your-user>.github.io/<repository-name>/`.
 
-- As ciclovias vêm do OpenStreetMap: as que ainda não estão mapeadas lá não entram nas rotas.
-- Não mostra bicicletas/docas disponíveis; confirmar na app Gira.
-- Depende de serviços públicos gratuitos (BRouter, Photon, mosaicos OSM) sem garantias de disponibilidade.
+On GitHub's free plan, Pages only publishes public repositories. Any other static host with HTTPS works too (Netlify, Cloudflare Pages, Vercel…): upload the files as they are.
 
-## Correr localmente
+HTTPS matters: browsers only give a page your location over `https://` (or on `localhost`).
 
-Basta abrir o `index.html` no browser. Para testar a localização, sirva por HTTP:
+## Run it locally
+
+Open `index.html` in a browser, or serve the folder to test location features:
 
 ```sh
-cd MapsGira
 python3 -m http.server 8000
-# abrir http://localhost:8000
+# then open http://localhost:8000
 ```
 
-A localização só funciona em `https://` ou em `localhost`.
+### Simulate navigation on a computer
 
-**Simular a navegação no computador:** abre `http://localhost:8000/?sim` (ou `?sim=20` para ir 20x mais depressa, `?sim=20&desvio` para forçar um desvio e testar o recálculo), escolhe o percurso e carrega em “Iniciar navegação”.
+Open `http://localhost:8000/?sim` (or `?sim=20` to move 20× faster, `?sim=20&detour` to force a detour and test recalculation), pick a route and press **Start navigation**. The position moves along the route by itself.
 
-## Publicar
+## How it works
 
-É um site estático (sem build): basta pôr estes ficheiros em qualquer alojamento estático com HTTPS (GitHub Pages, Netlify, Cloudflare Pages…).
+| Part | Service | Notes |
+| --- | --- | --- |
+| Bike routing | [BRouter](https://brouter.de) public server | Custom profile uploaded with `POST /brouter/profile`; lane priority passed per request as `&profile:road_penalty=N` |
+| Walking routing | BRouter `hiking-mountain` profile | Timed at 4.5 km/h |
+| Turn instructions | BRouter `&timode=2` | Read from `properties.voicehints` |
+| Bike-lane share | BRouter `properties.messages` | `WayTags` per segment, classified with the same rule as the profile |
+| Address search | [Photon](https://photon.komoot.io) (OpenStreetMap) | Biased to the Lisbon metro area |
+| Map | [Leaflet](https://leafletjs.com) + [MapLibre](https://maplibre.org) | Base maps from OpenFreeMap, CyclOSM, Esri |
+
+### Files
+
+- `index.html`, `style.css`, `app.js`: the page.
+- `data/bike-lanes.brf`: the BRouter profile. It is the standard `trekking` profile plus a `road_penalty` parameter and an `is_cycle_infra` rule that multiplies the cost of every way without bike infrastructure.
+- `data/profile.js`: the same profile as a JavaScript string, so the page also works when opened from disk. If you edit the `.brf`, regenerate it:
+
+  ```sh
+  node -e 'const fs=require("fs");const p=fs.readFileSync("data/bike-lanes.brf","utf8");fs.writeFileSync("data/profile.js","// Generated from data/bike-lanes.brf so the page also works when index.html is opened directly.\n// Regenerate it if you change the .brf file (see README).\nwindow.BIKE_LANES_PROFILE = "+JSON.stringify(p)+";\n")'
+  ```
+
+- `data/stations.js`: 196 Gira station locations, copied from CityBikes on 2026-12-15.
+
+## Adapting it to another city
+
+1. Replace `data/stations.js` with your bike-share stations (`id`, `name`, `lat`, `lon`). The [CityBikes API](https://api.citybik.es/v2/networks) covers hundreds of systems.
+2. In `app.js`, change `LISBON` (map centre) and `BBOX` (search area).
+3. Rename the strings that mention Gira, if you like.
+
+## Limitations
+
+- Bike lanes come from OpenStreetMap: lanes that aren't mapped there yet are not used.
+- Bike and dock availability is not shown (the public Gira feed stopped updating); check the operator's app.
+- Address search uses OpenStreetMap data, which misses some businesses. Pasting coordinates or tapping the map always works.
+- Navigation only runs while the page is open and the screen is on; phones pause location in the background.
+- It relies on free public services (BRouter, Photon, OpenFreeMap, CyclOSM, Esri) with no availability guarantees. Please use them considerately. The Esri satellite imagery is fine for personal use with attribution; check Esri's terms before any commercial use.
+
+## Credits
+
+Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Routing by [BRouter](https://github.com/abrensch/brouter). Station data from [CityBikes](https://citybik.es) and [EMEL open data](https://dados.emel.pt).

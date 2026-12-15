@@ -30,7 +30,7 @@ body {
   box-shadow: var(--shadow);
 }
 
-/* Painel superior */
+/* Top panel */
 #panel {
   position: fixed; z-index: 1000;
   top: calc(8px + var(--safe-top)); left: 8px; right: 8px;
@@ -47,7 +47,7 @@ body {
 .field[data-which="to"].active { border-color: var(--to); }
 .field input {
   flex: 1; min-width: 0; border: 0; background: transparent;
-  font-size: 16px; /* evita zoom automático no iOS */
+  font-size: 16px; /* avoids auto-zoom on iOS */
   padding: 10px 0; outline: none; color: var(--text);
 }
 .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.2); }
@@ -88,7 +88,7 @@ body {
 .rigor input { flex: 1; accent-color: var(--infra); height: 28px; }
 #rigor-label { flex: none; width: 9.5em; text-align: right; color: var(--text); font-weight: 600; }
 
-/* Botão de posição */
+/* Position button */
 .fab {
   position: fixed; z-index: 1000;
   right: 12px; bottom: calc(24px + var(--safe-bottom));
@@ -101,7 +101,7 @@ body {
 .fab.following { box-shadow: 0 0 0 4px rgba(28,126,214,.35), var(--shadow); }
 body.has-sheet .fab { bottom: calc(var(--sheet-h, 160px) + 16px + var(--safe-bottom)); }
 
-/* Folha de resumo */
+/* Summary sheet */
 .sheet {
   position: fixed; z-index: 1000;
   left: 0; right: 0; bottom: 0;
@@ -116,7 +116,7 @@ body.has-sheet .fab { bottom: calc(var(--sheet-h, 160px) + 16px + var(--safe-bot
 .grip::before { content: ""; position: absolute; left: 50%; top: 8px; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: #ced4da; }
 .sheet.collapsed .details { display: none; }
 .sheet .totals, .sheet .bar, .sheet .pct { cursor: pointer; }
-.sheet.collapsed .grip::after { content: "ver passos"; position: absolute; right: 0; top: 3px; font-size: 12px; color: var(--muted); }
+.sheet.collapsed .grip::after { content: "show steps"; position: absolute; right: 0; top: 3px; font-size: 12px; color: var(--muted); }
 body.has-sheet .st-icon:not(.sel) { opacity: .55; }
 
 .totals { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
@@ -145,7 +145,7 @@ body.has-sheet .st-icon:not(.sel) { opacity: .55; }
 .c-road { color: var(--road); }
 .c-walk { color: var(--walk); }
 
-/* Marcadores */
+/* Markers */
 .st-wrap { display: grid; place-items: center; }
 .st-icon {
   width: 12px; height: 12px; border-radius: 50%;
@@ -195,7 +195,7 @@ body.has-sheet .leaflet-bottom { bottom: var(--sheet-h, 160px); }
   body.has-sheet .leaflet-bottom { bottom: 0; }
 }
 
-/* Abrir noutras apps */
+/* Open in other apps */
 .export { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
 .ext-btn {
   display: block; text-align: center; padding: 10px 12px; border-radius: 10px;
@@ -205,7 +205,7 @@ body.has-sheet .leaflet-bottom { bottom: var(--sheet-h, 160px); }
 .ext-btn:active { background: #f1f3f5; }
 .ext-btn.gpx { color: var(--gira); }
 
-/* Navegação */
+/* Navigation */
 .nav-start { width: 100%; margin-top: 10px; font-size: 16px; padding: 12px; }
 #nav-banner, #nav-bar { display: none; position: fixed; z-index: 1100; left: 8px; right: 8px; max-width: 520px; margin: 0 auto; }
 body.navigating #nav-banner, body.navigating #nav-bar { display: flex; }
@@ -227,7 +227,7 @@ body.navigating .leaflet-bottom { bottom: 84px; }
 .nav-info span { font-size: 12px; color: var(--muted); }
 .stop-btn { border: 0; background: #ffe3e3; color: #c92a2a; font: inherit; font-weight: 700; padding: 10px 14px; border-radius: 10px; cursor: pointer; }
 
-/* Painel recolhido */
+/* Collapsed panel */
 #compact { display: none; width: 100%; border: 0; background: transparent; text-align: left; font: inherit; color: var(--text); padding: 4px 6px; cursor: pointer; }
 body.compact #compact { display: block; }
 body.compact #panel .field, body.compact #panel .options, body.compact #panel .rigor, body.compact #suggest { display: none !important; }
@@ -237,7 +237,7 @@ body.compact #panel .field, body.compact #panel .options, body.compact #panel .r
 .c-sub { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 3px; padding-left: 18px; }
 .c-edit { color: var(--from); font-weight: 600; }
 
-/* Escolha do mapa de fundo */
+/* Base map picker */
 .fab-small { width: 44px; height: 44px; bottom: calc(86px + var(--safe-bottom)); right: 16px; }
 body.has-sheet .fab-small { bottom: calc(var(--sheet-h, 160px) + 78px + var(--safe-bottom)); }
 body.navigating .fab-small, body.navigating #layers-menu { display: none; }
