@@ -52,6 +52,20 @@
     <div id="summary"></div>
   </section>
 
+  <!-- Navegação -->
+  <section id="nav-banner" class="card" aria-live="polite">
+    <div id="nav-icon" aria-hidden="true">↑</div>
+    <div class="nav-main">
+      <div><span id="nav-dist"></span> <span id="nav-text"></span></div>
+      <div id="nav-sub"></div>
+    </div>
+  </section>
+  <section id="nav-bar" class="card">
+    <div class="nav-info"><b id="nav-remaining"></b><span id="nav-leg"></span></div>
+    <button id="nav-voice" class="icon-btn" aria-label="Ligar ou desligar a voz">🔊</button>
+    <button id="nav-stop" class="stop-btn">Terminar</button>
+  </section>
+
   <div id="toast" role="status" aria-live="polite" hidden></div>
   <div id="loading" hidden><div class="spinner"></div></div>
 
@@ -64,6 +78,7 @@
       <li>As ciclovias vêm do OpenStreetMap: ciclovias novas ainda não mapeadas lá não entram nas rotas.</li>
       <li>Estações: 196 posições (EMEL/CityBikes). A disponibilidade de bicicletas e docas <b>não</b> é mostrada; confirma na app Gira.</li>
       <li>Toca no mapa para escolher a partida (se estiver vazia) ou o destino.</li>
+      <li><b>Navegação</b>: “Iniciar navegação” mostra a próxima manobra, fala (se a voz estiver ligada) e recalcula se saíres da rota. Mantém a página aberta e o ecrã ligado.</li>
     </ul>
     <p class="small">Rotas: BRouter (brouter.de) · Moradas: Photon/Komoot · Mapa © OpenStreetMap</p>
     <form method="dialog"><button class="primary">Fechar</button></form>
