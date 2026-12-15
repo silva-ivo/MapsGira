@@ -32,9 +32,10 @@
 
   // ---------- Mapa ----------
   const map = L.map('map', { zoomControl: false, attributionControl: true }).setView(LISBON, 13);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-    maxZoom: 20, subdomains: 'abcd',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+  // Mosaicos padrão do OpenStreetMap (sem chave; uso moderado, com atribuição)
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(map);
   state.routeLayers.addTo(map);
 
