@@ -4,6 +4,8 @@ A mobile-first web page that plans bike routes in Lisbon using as many bike lane
 
 It is a static site: no build step, no server, no API keys. Fork it, turn on GitHub Pages, and you have your own copy.
 
+The interface and voice prompts are in Portuguese (pt-PT); the code and docs are in English.
+
 ## Features
 
 - Full-screen map with **From** and **To** fields: search an address or Gira station, use your current location (◎), tap the map, or paste coordinates / a full Google Maps link. Markers can be dragged.
@@ -12,7 +14,7 @@ It is a static site: no build step, no server, no API keys. Fork it, turn on Git
 - The bike leg is drawn **green** on bike lanes and **orange** on roads; walking legs are dotted.
 - Summary with time, distance, % on bike lanes and station names.
 - **Lane priority** slider, from “Balanced” to “Bike lanes only” (sets the profile's `road_penalty`: 1, 2, 4, 8, 25).
-- **Navigation**: next-manoeuvre banner, optional voice, off-route warning with automatic recalculation, and automatic switching between walking and riding legs at the stations.
+- **Navigation**: next-manoeuvre banner, optional voice, off-route warning with automatic recalculation, and automatic switching between walking and riding legs at the stations. The camera follows you like a car navigator: it zooms in as a turn gets close, zooms out on long stretches and looks ahead along the route.
 - **Live position** button: first tap turns it on and centres, second re-centres, third turns it off. Keeps the screen awake where the browser allows.
 - **Base maps**: Clean and Colourful (OpenFreeMap vector tiles), Cycling (CyclOSM) and Satellite (Esri World Imagery).
 - **Export**: open each leg in Google Maps, or download a GPX of the exact route for apps like OsmAnd, Organic Maps or Komoot.
@@ -40,7 +42,7 @@ python3 -m http.server 8000
 
 ### Simulate navigation on a computer
 
-Open `http://localhost:8000/?sim` (or `?sim=20` to move 20× faster, `?sim=20&detour` to force a detour and test recalculation), pick a route and press **Start navigation**. The position moves along the route by itself.
+Open `http://localhost:8000/?sim` (or `?sim=20` to move 20× faster, `?sim=20&detour` to force a detour and test recalculation), pick a route and press **Iniciar navegação** (Start navigation). The position moves along the route by itself.
 
 ## How it works
 

@@ -116,7 +116,7 @@ body.has-sheet .fab { bottom: calc(var(--sheet-h, 160px) + 16px + var(--safe-bot
 .grip::before { content: ""; position: absolute; left: 50%; top: 8px; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: #ced4da; }
 .sheet.collapsed .details { display: none; }
 .sheet .totals, .sheet .bar, .sheet .pct { cursor: pointer; }
-.sheet.collapsed .grip::after { content: "show steps"; position: absolute; right: 0; top: 3px; font-size: 12px; color: var(--muted); }
+.sheet.collapsed .grip::after { content: "ver passos"; position: absolute; right: 0; top: 3px; font-size: 12px; color: var(--muted); }
 body.has-sheet .st-icon:not(.sel) { opacity: .55; }
 
 .totals { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }

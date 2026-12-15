@@ -11,11 +11,11 @@
   const LISBON = [38.7369, -9.1427];
   const BBOX = [-9.50, 38.55, -8.85, 38.95]; // metro area (minLon, minLat, maxLon, maxLat); Lisbon results first
   const RIGOR = [                           // road_penalty for each strictness level
-    { p: 1, label: 'Balanced' },
-    { p: 2, label: 'More bike lanes' },
-    { p: 4, label: 'Prefer bike lanes' },
-    { p: 8, label: 'Mostly bike lanes' },
-    { p: 25, label: 'Bike lanes only' },
+    { p: 1, label: 'Equilibrado' },
+    { p: 2, label: 'Mais ciclovias' },
+    { p: 4, label: 'Prefere ciclovias' },
+    { p: 8, label: 'Muito ciclovias' },
+    { p: 25, label: 'Só ciclovias' },
   ];
   const WALK_ONLY_BELOW = 350;              // m in a straight line: not worth picking up a bike
 
@@ -39,15 +39,15 @@
     ? L.maplibreGL({ style: `https://tiles.openfreemap.org/styles/${style}`, attribution: `<a href="https://openfreemap.org">OpenFreeMap</a> ${OSM_ATTR}` })
     : osmLayer());
   const BASEMAPS = {
-    clean: { label: 'Clean', make: vector('positron') },
-    color: { label: 'Colourful', make: vector('liberty') },
+    clean: { label: 'Limpo', make: vector('positron') },
+    color: { label: 'Colorido', make: vector('liberty') },
     bike: {
-      label: 'Cycling',
+      label: 'Ciclismo',
       make: () => L.tileLayer('https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png', { maxZoom: 20, subdomains: 'abc', attribution: `<a href="https://www.cyclosm.org">CyclOSM</a> ${OSM_ATTR}` }),
     },
     sat: {
-      label: 'Satellite',
-      make: () => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' }),
+      label: 'Satélite',
+      make: () => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagens &copy; Esri, Maxar, Earthstar Geographics' }),
     },
   };
   let baseKey = 'clean', baseLayer = null;
@@ -78,7 +78,7 @@
   }
   function stationPopup(s) {
     const div = document.createElement('div');
-    div.innerHTML = `<b>Gira ${esc(s.id)}</b><br>${esc(s.name)}<div class="pop-actions"><button data-a="from">Start here</button><button data-a="to">Go here</button></div>`;
+    div.innerHTML = `<b>Gira ${esc(s.id)}</b><br>${esc(s.name)}<div class="pop-actions"><button data-a="from">Partir daqui</button><button data-a="to">Ir para aqui</button></div>`;
     div.addEventListener('click', (e) => {
       const a = e.target.dataset && e.target.dataset.a;
       if (!a) return;
@@ -120,7 +120,7 @@
     for (const s of stations) { const d = haversine(p, s); if (d < bd) { bd = d; best = s; } }
     return best;
   }
-  function fmtDist(m) { return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`; }
+  function fmtDist(m) { return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`; }
   function fmtTime(s) {
     const min = Math.max(1, Math.round(s / 60));
     return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
@@ -183,7 +183,7 @@
   // ---------- Address search ----------
   function photonLabel(pr) {
     const street = [pr.street, pr.housenumber].filter(Boolean).join(' ');
-    const title = pr.name || street || pr.district || pr.city || 'Place';
+    const title = pr.name || street || pr.district || pr.city || 'Local';
     const subParts = [pr.name && street && street !== pr.name ? street : null, pr.district, pr.city].filter(Boolean);
     return { title, sub: [...new Set(subParts)].join(', ') };
   }
@@ -208,14 +208,14 @@
   }
   async function search(which, q) {
     const c = parseCoords(q);
-    if (c) { renderSuggest(which, [{ ...c, title: 'Coordinates', sub: coordLabel(c.lat, c.lon), label: coordLabel(c.lat, c.lon) }]); return; }
+    if (c) { renderSuggest(which, [{ ...c, title: 'Coordenadas', sub: coordLabel(c.lat, c.lon), label: coordLabel(c.lat, c.lon) }]); return; }
     if (/goo\.gl|maps\.app/i.test(q)) {
-      renderSuggest(which, [{ hint: true, title: 'Short Google Maps links can’t be read here', sub: 'In Google Maps, long-press the place and copy the coordinates (e.g. 38.7369, -9.1427).' }]);
+      renderSuggest(which, [{ hint: true, title: 'Links curtos do Google Maps não dão para ler aqui', sub: 'No Google Maps, carrega sem largar no local e copia as coordenadas (ex.: 38.7369, -9.1427).' }]);
       return;
     }
     const nq = norm(q);
     const st = stations.filter((s) => norm(s.label).includes(nq)).slice(0, 4)
-      .map((s) => ({ lat: s.lat, lon: s.lon, title: s.name, sub: `Gira station ${s.id}`, label: `Gira ${s.label}`, gira: true }));
+      .map((s) => ({ lat: s.lat, lon: s.lon, title: s.name, sub: `Estação Gira ${s.id}`, label: `Gira ${s.label}`, gira: true }));
     renderSuggest(which, st);
     if (searchCtl) searchCtl.abort();
     searchCtl = new AbortController();
@@ -227,10 +227,10 @@
         return { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], title, sub, label: sub ? `${title}, ${sub.split(',')[0]}` : title };
       });
       const all = [...st, ...places];
-      if (!all.length) all.push({ hint: true, title: 'Not found', sub: 'Try the street address, paste coordinates from Google Maps (long-press the place) or tap the map.' });
+      if (!all.length) all.push({ hint: true, title: 'Não encontrado', sub: 'Tenta a morada, cola as coordenadas do Google Maps (carrega sem largar no local) ou toca no mapa.' });
       renderSuggest(which, all);
     } catch (e) {
-      if (e.name !== 'AbortError' && !st.length) toast('Address search is unavailable right now.');
+      if (e.name !== 'AbortError' && !st.length) toast('Não foi possível pesquisar moradas.');
     }
   }
   function renderSuggest(which, items) {
@@ -288,17 +288,17 @@
   });
 
   $('btn-here').addEventListener('click', () => {
-    if (!navigator.geolocation) { toast('This browser does not give access to your location.'); return; }
+    if (!navigator.geolocation) { toast('O browser não dá acesso à localização.'); return; }
     loading(true);
     navigator.geolocation.getCurrentPosition((pos) => {
       loading(false);
-      setPoint('from', { lat: pos.coords.latitude, lon: pos.coords.longitude, label: 'My location' });
+      setPoint('from', { lat: pos.coords.latitude, lon: pos.coords.longitude, label: 'A minha localização' });
     }, (err) => { loading(false); toast(geoError(err)); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
   });
   function geoError(err) {
-    if (err.code === 1) return 'No permission to use your location. Turn it on in the browser settings.';
-    if (err.code === 3) return 'Getting your location took too long. Try again.';
-    return 'Could not get your location.';
+    if (err.code === 1) return 'Sem permissão para a localização. Ativa-a nas definições do browser.';
+    if (err.code === 3) return 'A localização demorou demasiado. Tenta outra vez.';
+    return 'Não foi possível obter a localização.';
   }
 
   // ---------- Collapsed panel (once there is a route) ----------
@@ -310,7 +310,7 @@
     if (on) {
       $('c-from').textContent = shortLabel(state.from.label);
       $('c-to').textContent = shortLabel(state.to.label);
-      $('c-opts').textContent = `${state.mode === 'gira' ? 'Gira' : 'Own bike'} · ${RIGOR[state.rigor].label}`;
+      $('c-opts').textContent = `${state.mode === 'gira' ? 'Gira' : 'Bicicleta própria'} · ${RIGOR[state.rigor].label}`;
     }
   }
   function shortLabel(t) { return String(t).split(',')[0]; }
@@ -334,7 +334,7 @@
     const text = window.BIKE_LANES_PROFILE ||
       await fetch(PROFILE_URL).then((r) => { if (!r.ok) throw new Error('perfil'); return r.text(); });
     const res = await fetch(`${BROUTER}/profile`, { method: 'POST', body: text }).then((r) => r.json());
-    if (!res.profileid || res.error) throw new Error(res.error || 'Could not upload the routing profile');
+    if (!res.profileid || res.error) throw new Error(res.error || 'Erro ao enviar o perfil');
     profileId = res.profileid;
     try { localStorage.setItem('mapsgira.profile', JSON.stringify({ id: profileId, t: Date.now() })); } catch (_) {}
     return profileId;
@@ -458,7 +458,7 @@
     } catch (e) {
       if (id !== state.reqId) return;
       console.error(e);
-      toast(/rate|limit|busy|503|429/i.test(e.message) ? 'The routing server is busy. Try again in a moment.' : 'Could not calculate the route. Check your connection and try again.');
+      toast(/rate|limit|busy|503|429/i.test(e.message) ? 'O servidor de rotas está ocupado. Tenta daqui a pouco.' : 'Não foi possível calcular o percurso. Verifica a ligação e tenta outra vez.');
       showSheet(false);
     } finally {
       if (id === state.reqId) loading(false);
@@ -526,32 +526,32 @@
     const plan = state.plan; if (!plan) return;
     const trk = (name, pts) => `<trk><name>${esc(name)}</name><trkseg>${pts.map((p) => `<trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"/>`).join('')}</trkseg></trk>`;
     const parts = [];
-    if (plan.type === 'walk' && plan.walk) parts.push(trk('Walk', plan.walk.coords));
-    if (plan.w1) parts.push(trk('Walk to the station', plan.w1.coords));
-    if (plan.bike) parts.push(trk('Bike', plan.bike.line));
-    if (plan.w2) parts.push(trk('Walk to the destination', plan.w2.coords));
+    if (plan.type === 'walk' && plan.walk) parts.push(trk('A pé', plan.walk.coords));
+    if (plan.w1) parts.push(trk('A pé até à estação', plan.w1.coords));
+    if (plan.bike) parts.push(trk('Bicicleta', plan.bike.line));
+    if (plan.w2) parts.push(trk('A pé até ao destino', plan.w2.coords));
     const wpt = (p, n) => `<wpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}"><name>${esc(n)}</name></wpt>`;
-    const w = [wpt(state.from, 'Start'), wpt(state.to, 'Destination')];
+    const w = [wpt(state.from, 'Partida'), wpt(state.to, 'Destino')];
     if (plan.sA) w.push(wpt(plan.sA, `Gira ${plan.sA.label}`), wpt(plan.sB, `Gira ${plan.sB.label}`));
     const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="MapsGira" xmlns="http://www.topografix.com/GPX/1/1">${w.join('')}${parts.join('')}</gpx>\n`;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([gpx], { type: 'application/gpx+xml' }));
-    a.download = 'mapsgira-route.gpx';
+    a.download = 'mapsgira-percurso.gpx';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
   function exportHtml(plan) {
     const btn = (href, txt) => `<a class="ext-btn" href="${esc(href)}" target="_blank" rel="noopener">${txt}</a>`;
     let h = '<div class="export">';
-    if (plan.type === 'walk') h += btn(gmapsUrl(state.from, state.to, 'walking'), 'Walk in Google Maps');
+    if (plan.type === 'walk') h += btn(gmapsUrl(state.from, state.to, 'walking'), 'Google Maps a pé');
     if (plan.type === 'gira') {
-      if (plan.w1) h += btn(gmapsUrl(state.from, plan.sA, 'walking'), '1 · Walk to the station');
-      h += btn(gmapsUrl(plan.sA, plan.sB, 'bicycling', plan.bike.line), `${plan.w1 ? '2' : '1'} · Bike in Google Maps`);
-      if (plan.w2) h += btn(gmapsUrl(plan.sB, state.to, 'walking'), `${plan.w1 ? '3' : '2'} · Walk to the destination`);
+      if (plan.w1) h += btn(gmapsUrl(state.from, plan.sA, 'walking'), '1 · A pé até à estação');
+      h += btn(gmapsUrl(plan.sA, plan.sB, 'bicycling', plan.bike.line), `${plan.w1 ? '2' : '1'} · Bicicleta no Google Maps`);
+      if (plan.w2) h += btn(gmapsUrl(plan.sB, state.to, 'walking'), `${plan.w1 ? '3' : '2'} · A pé até ao destino`);
     }
-    if (plan.type === 'own') h += btn(gmapsUrl(state.from, state.to, 'bicycling', plan.bike.line), 'Bike in Google Maps');
-    h += '<button class="ext-btn gpx" data-gpx="1">Download GPX (exact route)</button></div>';
-    if (plan.type !== 'walk') h += '<p class="note">Google Maps recalculates the route its own way: it goes through 3 points of our route but may use other streets between them. To follow the exact route, open the GPX in an app like OsmAnd, Organic Maps or Komoot.</p>';
+    if (plan.type === 'own') h += btn(gmapsUrl(state.from, state.to, 'bicycling', plan.bike.line), 'Bicicleta no Google Maps');
+    h += '<button class="ext-btn gpx" data-gpx="1">Descarregar GPX (traçado exato)</button></div>';
+    if (plan.type !== 'walk') h += '<p class="note">O Google Maps recalcula a rota à sua maneira: passa por 3 pontos do nosso percurso mas pode usar outras ruas entre eles. Para seguir o traçado exato, abre o GPX numa app como OsmAnd, Organic Maps ou Komoot.</p>';
     return h;
   }
   $('summary').addEventListener('click', (e) => { if (e.target.closest('[data-gpx]')) downloadGpx(); });
@@ -560,37 +560,37 @@
   function renderSummary(plan) {
     const el = $('summary');
     let dist = 0, time = 0, html = '';
-    const stepWalk = (w, to) => w ? `<li><span class="ico">🚶</span><div class="txt">Walk to <b>${esc(to)}</b><div class="meta">${fmtDist(w.dist)} · ${fmtTime(w.time)}</div></div></li>` : '';
+    const stepWalk = (w, to) => w ? `<li><span class="ico">🚶</span><div class="txt">A pé até <b>${esc(to)}</b><div class="meta">${fmtDist(w.dist)} · ${fmtTime(w.time)}</div></div></li>` : '';
     if (plan.type === 'walk') {
       const w = plan.walk || { dist: haversine(state.from, state.to), time: haversine(state.from, state.to) / WALK_SPEED };
       dist = w.dist; time = w.time;
-      html = `<div class="totals"><span class="big">${fmtTime(time)}</span><span class="muted">${fmtDist(dist)} on foot</span></div>
+      html = `<div class="totals"><span class="big">${fmtTime(time)}</span><span class="muted">${fmtDist(dist)} a pé</span></div>
         ${navStartHtml()}
-        <div class="details"><p class="note">It’s so close that picking up a Gira isn’t worth it (the nearest station is the same at both ends, or the distance is short).</p>${exportHtml(plan)}</div>`;
+        <div class="details"><p class="note">É tão perto que não compensa ir buscar uma Gira (a estação mais próxima é a mesma nos dois lados ou a distância é curta).</p>${exportHtml(plan)}</div>`;
     } else {
       const b = plan.bike;
       const w1 = plan.w1, w2 = plan.w2;
       dist = b.dist + (w1 ? w1.dist : 0) + (w2 ? w2.dist : 0);
       time = b.time + (w1 ? w1.time : 0) + (w2 ? w2.time : 0);
       const walkTotal = (w1 ? w1.dist : 0) + (w2 ? w2.dist : 0);
-      html = `<div class="totals"><span class="big">${fmtTime(time)}</span><span class="muted">${fmtDist(dist)}${walkTotal ? ` · ${fmtDist(walkTotal)} on foot` : ''}</span></div>
+      html = `<div class="totals"><span class="big">${fmtTime(time)}</span><span class="muted">${fmtDist(dist)}${walkTotal ? ` · ${fmtDist(walkTotal)} a pé` : ''}</span></div>
         <div class="bar" aria-hidden="true"><span style="width:${b.pct}%"></span></div>
-        <div class="pct"><b>${b.pct}% on bike lanes</b> on the bike leg (${fmtDist(b.infraDist)} of ${fmtDist(b.dist)})</div>
+        <div class="pct"><b>${b.pct}% em ciclovia</b> no troço de bicicleta (${fmtDist(b.infraDist)} de ${fmtDist(b.dist)})</div>
         ${navStartHtml()}
         <div class="details"><ol class="steps">`;
       if (plan.type === 'gira') {
         html += stepWalk(w1, `Gira ${plan.sA.id} · ${plan.sA.name}`) ||
-          `<li><span class="ico">🚶</span><div class="txt">Start at station <b>Gira ${esc(plan.sA.id)} · ${esc(plan.sA.name)}</b></div></li>`;
-        html += `<li><span class="ico bike">🚲</span><div class="txt">Ride to <b>Gira ${esc(plan.sB.id)} · ${esc(plan.sB.name)}</b><div class="meta">${fmtDist(b.dist)} · ${fmtTime(b.time)} · ${b.pct}% bike lanes</div></div></li>`;
-        html += stepWalk(w2, 'the destination') ||
-          `<li><span class="ico">🏁</span><div class="txt">You arrive</div></li>`;
+          `<li><span class="ico">🚶</span><div class="txt">Começa na estação <b>Gira ${esc(plan.sA.id)} · ${esc(plan.sA.name)}</b></div></li>`;
+        html += `<li><span class="ico bike">🚲</span><div class="txt">De bicicleta até <b>Gira ${esc(plan.sB.id)} · ${esc(plan.sB.name)}</b><div class="meta">${fmtDist(b.dist)} · ${fmtTime(b.time)} · ${b.pct}% ciclovia</div></div></li>`;
+        html += stepWalk(w2, 'ao destino') ||
+          `<li><span class="ico">🏁</span><div class="txt">Chegas ao destino</div></li>`;
       } else {
-        html += `<li><span class="ico bike">🚲</span><div class="txt">Ride to the destination<div class="meta">${fmtDist(b.dist)} · ${fmtTime(b.time)} · ${b.pct}% bike lanes</div></div></li>`;
+        html += `<li><span class="ico bike">🚲</span><div class="txt">De bicicleta até ao destino<div class="meta">${fmtDist(b.dist)} · ${fmtTime(b.time)} · ${b.pct}% ciclovia</div></div></li>`;
       }
       html += `</ol>
-        <div class="legend"><span><i class="l-infra"></i>Bike lane</span><span><i class="l-road"></i>Road</span>${plan.type === 'gira' ? '<span><i class="l-walk"></i>Walk</span>' : ''}</div>
+        <div class="legend"><span><i class="l-infra"></i>Ciclovia</span><span><i class="l-road"></i>Rua</span>${plan.type === 'gira' ? '<span><i class="l-walk"></i>A pé</span>' : ''}</div>
         ${exportHtml(plan)}
-        ${plan.type === 'gira' ? '<p class="note">Bike and dock availability is not included: check the Gira app before you leave.</p>' : ''}
+        ${plan.type === 'gira' ? '<p class="note">Disponibilidade de bicicletas e docas não incluída: confirma na app Gira antes de sair.</p>' : ''}
         </div>`;
     }
     el.innerHTML = html;
@@ -619,6 +619,8 @@
   const track = { watch: null, marker: null, circle: null, follow: false, wake: null, last: null };
   const btnTrack = $('btn-track');
   btnTrack.addEventListener('click', () => {
+    // During navigation the button only re-centres (it never turns location off)
+    if (nav.active && (track.watch !== null || nav.sim)) { track.follow = true; nav.camZoom = null; btnTrack.classList.add('following'); return; }
     if (track.watch === null) startTracking();
     else if (!track.follow) { track.follow = true; btnTrack.classList.add('following'); if (track.last) map.setView(track.last, Math.max(map.getZoom(), 16)); }
     else stopTracking();
@@ -626,14 +628,14 @@
   map.on('dragstart', () => { if (track.follow) { track.follow = false; btnTrack.classList.remove('following'); } });
 
   function startTracking() {
-    if (!navigator.geolocation) { toast('This browser does not give access to your location.'); return; }
+    if (!navigator.geolocation) { toast('O browser não dá acesso à localização.'); return; }
     track.follow = true;
     btnTrack.setAttribute('aria-pressed', 'true');
     btnTrack.classList.add('following');
     track.watch = navigator.geolocation.watchPosition(onPosition, (err) => { toast(geoError(err)); stopTracking(); },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
     requestWakeLock();
-    toast('Live position on. Tap again to re-centre, a third time to turn it off.');
+    toast('Posição ao vivo ligada. Toca outra vez para centrar; uma terceira vez desliga.');
   }
   function stopTracking() {
     if (track.watch !== null) navigator.geolocation.clearWatch(track.watch);
@@ -653,7 +655,7 @@
       track.marker.setLatLng(ll);
       track.circle.setLatLng(ll).setRadius(pos.coords.accuracy);
     }
-    if (track.follow) map.setView(ll, first ? Math.max(map.getZoom(), 16) : map.getZoom(), { animate: !first });
+    if (track.follow && !nav.active) map.setView(ll, first ? Math.max(map.getZoom(), 16) : map.getZoom(), { animate: !first });
     if (nav.active) navUpdate(pos);
   }
   // Keep the screen on while live position is active (where the browser allows it)
@@ -667,16 +669,16 @@
 
   // ---------- Navigation ----------
   const NAV_TEXT = {
-    1: 'Continue straight', 2: 'Turn left', 3: 'Bear left', 4: 'Turn sharp left',
-    5: 'Turn right', 6: 'Bear right', 7: 'Turn sharp right',
-    8: 'Keep left', 9: 'Keep right', 10: 'Make a U-turn', 11: 'Make a U-turn',
-    12: 'Make a U-turn', 17: 'Exit left', 18: 'Exit right',
+    1: 'Segue em frente', 2: 'Vira à esquerda', 3: 'Vira ligeiramente à esquerda', 4: 'Vira bem à esquerda',
+    5: 'Vira à direita', 6: 'Vira ligeiramente à direita', 7: 'Vira bem à direita',
+    8: 'Mantém-te à esquerda', 9: 'Mantém-te à direita', 10: 'Faz inversão de marcha', 11: 'Faz inversão de marcha',
+    12: 'Faz inversão de marcha', 17: 'Sai à esquerda', 18: 'Sai à direita',
   };
   const NAV_ICON = { 1: '↑', 2: '←', 3: '↖', 4: '↙', 5: '→', 6: '↗', 7: '↘', 8: '↖', 9: '↗', 10: '↶', 11: '↶', 12: '↷', 14: '⟳', 15: '⟲', 17: '↖', 18: '↗' };
-  const ORD = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
+  const ORD = ['', 'primeira', 'segunda', 'terceira', 'quarta', 'quinta', 'sexta', 'sétima', 'oitava'];
   function hintText(h) {
-    if (h.cmd === 14 || h.cmd === 15) return h.exit ? `At the roundabout, take the ${ORD[h.exit] || `${h.exit}th`} exit` : 'Enter the roundabout';
-    return NAV_TEXT[h.cmd] || 'Continue';
+    if (h.cmd === 14 || h.cmd === 15) return h.exit ? `Na rotunda, sai na ${ORD[h.exit] || `${h.exit}.ª`} saída` : 'Entra na rotunda';
+    return NAV_TEXT[h.cmd] || 'Segue';
   }
 
   const SIM = new URLSearchParams(location.search).has('sim');
@@ -684,7 +686,7 @@
   try { nav.voice = localStorage.getItem('mapsgira.voice') !== '0'; } catch (_) {}
 
   function navStartHtml() {
-    return `<button class="primary nav-start" data-nav="start">▶ Start navigation${SIM ? ' (simulation)' : ''}</button>`;
+    return `<button class="primary nav-start" data-nav="start">▶ Iniciar navegação${SIM ? ' (simulação)' : ''}</button>`;
   }
   $('summary').addEventListener('click', (e) => { if (e.target.closest('[data-nav="start"]')) startNav(); });
 
@@ -700,14 +702,14 @@
   }
   function buildLegs(plan) {
     const legs = [];
-    const fin = { msg: 'You have arrived.' };
+    const fin = { msg: 'Chegaste ao destino.' };
     if (plan.type === 'walk') {
       if (plan.walk) legs.push({ type: 'walk', line: plan.walk.coords, hints: plan.walk.hints, key: 'walk', to: state.to, end: fin });
     } else if (plan.type === 'own') {
       legs.push({ type: 'bike', line: plan.bike.line, hints: plan.bike.hints, key: 'bike', to: state.to, end: fin, speed: plan.bike.dist / plan.bike.time });
     } else {
-      if (plan.w1) legs.push({ type: 'walk', line: plan.w1.coords, hints: plan.w1.hints, key: 'w1', to: plan.sA, end: { msg: `You are at Gira station ${plan.sA.id}. Pick up a bike.` } });
-      legs.push({ type: 'bike', line: plan.bike.line, hints: plan.bike.hints, key: 'bike', to: plan.sB, end: { msg: plan.w2 ? `Return the bike at Gira station ${plan.sB.id}, then continue on foot.` : `Return the bike at Gira station ${plan.sB.id}. You have arrived.` }, speed: plan.bike.dist / plan.bike.time });
+      if (plan.w1) legs.push({ type: 'walk', line: plan.w1.coords, hints: plan.w1.hints, key: 'w1', to: plan.sA, end: { msg: `Chegaste à estação Gira ${plan.sA.id}. Levanta uma bicicleta.` } });
+      legs.push({ type: 'bike', line: plan.bike.line, hints: plan.bike.hints, key: 'bike', to: plan.sB, end: { msg: plan.w2 ? `Deixa a bicicleta na estação Gira ${plan.sB.id}. Depois segue a pé.` : `Deixa a bicicleta na estação Gira ${plan.sB.id}. Chegaste.` }, speed: plan.bike.dist / plan.bike.time });
       if (plan.w2) legs.push({ type: 'walk', line: plan.w2.coords, hints: plan.w2.hints, key: 'w2', to: state.to, end: fin });
     }
     return legs.filter((l) => l.line && l.line.length > 1).map(prepLeg);
@@ -739,24 +741,24 @@
     if (!nav.voice || !('speechSynthesis' in window)) return;
     try {
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'en-GB';
-      const v = speechSynthesis.getVoices().find((x) => x.lang === 'en-GB') || speechSynthesis.getVoices().find((x) => /^en/.test(x.lang));
+      u.lang = 'pt-PT';
+      const v = speechSynthesis.getVoices().find((x) => x.lang === 'pt-PT') || speechSynthesis.getVoices().find((x) => /^pt/.test(x.lang));
       if (v) u.voice = v;
       speechSynthesis.cancel();
       speechSynthesis.speak(u);
     } catch (_) {}
   }
-  function roundDist(m) { return m >= 1000 ? `${(m / 1000).toFixed(1)} kilometres` : `${Math.max(10, Math.round(m / 10) * 10)} metres`; }
+  function roundDist(m) { return m >= 1000 ? `${(m / 1000).toFixed(1).replace('.', ',')} quilómetros` : `${Math.max(10, Math.round(m / 10) * 10)} metros`; }
 
   function startNav() {
     if (!state.plan) return;
     nav.legs = buildLegs(state.plan);
-    if (!nav.legs.length) { toast('There is no route to follow.'); return; }
-    nav.active = true; nav.i = 0; nav.off = 0; nav.spoken.clear();
+    if (!nav.legs.length) { toast('Não há percurso para seguir.'); return; }
+    nav.active = true; nav.i = 0; nav.off = 0; nav.spoken.clear(); nav.camZoom = null; nav.camCount = 0;
     document.body.classList.add('navigating');
     $('nav-voice').textContent = nav.voice ? '🔊' : '🔇';
     showLegStart();
-    speak('Navigation started.');
+    speak('Navegação iniciada.');
     if (SIM) startSim();
     else if (track.watch === null) startTracking();
     else { track.follow = true; btnTrack.classList.add('following'); if (track.last) map.setView(track.last, 17); }
@@ -785,9 +787,9 @@
   }
   function showLegStart() {
     const leg = nav.legs[nav.i];
-    const what = leg.type === 'walk' ? 'Walk' : 'Ride';
-    const to = leg.to && leg.to.id ? `Gira station ${leg.to.id}` : 'the destination';
-    setBanner(leg.type === 'walk' ? '🚶' : '🚲', `${what} to ${to}`, leg.total, 'Waiting for your position…');
+    const what = leg.type === 'walk' ? '🚶 A pé' : '🚲 De bicicleta';
+    const to = leg.to && leg.to.id ? `estação Gira ${leg.to.id}` : 'destino';
+    setBanner(leg.type === 'walk' ? '🚶' : '🚲', `${what} até ${to}`, leg.total, 'À espera da tua posição…');
     updateNavBar(leg.total);
   }
   function updateNavBar(legRemaining) {
@@ -795,7 +797,29 @@
     for (let k = nav.i + 1; k < nav.legs.length; k++) { dist += nav.legs[k].total; time += nav.legs[k].total / legSpeed(nav.legs[k]); }
     $('nav-remaining').textContent = `${fmtTime(time)} · ${fmtDist(dist)}`;
     const leg = nav.legs[nav.i];
-    $('nav-leg').textContent = nav.legs.length > 1 ? `Leg ${nav.i + 1} of ${nav.legs.length} · ${leg.type === 'walk' ? 'walk' : 'bike'}` : '';
+    $('nav-leg').textContent = nav.legs.length > 1 ? `Etapa ${nav.i + 1} de ${nav.legs.length} · ${leg.type === 'walk' ? 'a pé' : 'bicicleta'}` : '';
+  }
+
+  // Navigation camera (like Google Maps): zoom in when a manoeuvre is close, zoom out on long
+  // stretches, and keep the map centred a little ahead of you along the route.
+  const CAM_ZOOM = [[60, 18], [200, 17], [500, 16], [Infinity, 15]];
+  function navCamera(p, leg, along, distToTurn) {
+    if (!track.follow) return;
+    let z = CAM_ZOOM.find(([d]) => distToTurn < d)[1];
+    if (leg.type === 'walk') z = Math.min(18, z + 1);
+    // Zoom in at once when a turn gets close; zoom out only after 3 readings in a row want it (no flicker)
+    if (nav.camZoom == null || z > nav.camZoom) { nav.camZoom = z; nav.camCount = 0; }
+    else if (z < nav.camZoom) {
+      nav.camCount = nav.camWant === z ? (nav.camCount || 0) + 1 : 1;
+      nav.camWant = z;
+      if (nav.camCount >= 3) { nav.camZoom = z; nav.camCount = 0; }
+    } else nav.camCount = 0;
+    const zoom = nav.camZoom;
+    // Look ahead about a quarter of the screen height along the route
+    const metresPerPx = 156543.03 * Math.cos(p.lat * Math.PI / 180) / 2 ** zoom;
+    const ahead = pointAt(leg, Math.min(leg.total, along + metresPerPx * map.getSize().y * 0.22));
+    const centre = [(p.lat + ahead[0]) / 2, (p.lon + ahead[1]) / 2];
+    map.setView(centre, zoom, { animate: true, duration: 0.6 });
   }
 
   function navUpdate(pos) {
@@ -811,7 +835,7 @@
       speak(leg.end.msg);
       toast(leg.end.msg, 6000);
       if (nav.i < nav.legs.length - 1) { nav.i++; nav.off = 0; showLegStart(); }
-      else { setBanner('🏁', 'You have arrived', null, ''); updateNavBar(0); setTimeout(() => stopNav(), 4000); nav.active = false; }
+      else { setBanner('🏁', 'Chegaste ao destino', null, ''); updateNavBar(0); setTimeout(() => stopNav(), 4000); nav.active = false; }
       return;
     }
 
@@ -819,26 +843,29 @@
     const limit = 35 + Math.min(acc, 30);
     if (s.d > limit) {
       nav.off++;
-      setBanner('⚠️', 'Off route', s.d, nav.off >= 3 ? 'Recalculating…' : 'Head back to the route or wait for a new one');
+      setBanner('⚠️', 'Fora da rota', s.d, nav.off >= 3 ? 'A recalcular…' : 'Volta ao percurso ou espera pelo recálculo');
       if (nav.off >= 3 && !nav.rerouting && Date.now() - nav.lastReroute > 15000) reroute(p);
       updateNavBar(remaining);
+      if (track.follow) map.setView([p.lat, p.lon], 17, { animate: true });
       return;
     }
     nav.off = 0;
 
     // Next manoeuvre
     const next = leg.hints.find((h) => h.cmd !== 1 && leg.cum[Math.min(h.idx, leg.cum.length - 1)] > s.along + 3);
-    const subTo = leg.to && leg.to.id ? `to Gira station ${leg.to.id}` : 'to the destination';
+    const subTo = leg.to && leg.to.id ? `até à estação Gira ${leg.to.id}` : 'até ao destino';
+    const turnDist = next ? leg.cum[Math.min(next.idx, leg.cum.length - 1)] - s.along : remaining;
+    navCamera(p, leg, s.along, turnDist);
     if (next) {
-      const d = leg.cum[Math.min(next.idx, leg.cum.length - 1)] - s.along;
+      const d = turnDist;
       const text = hintText(next);
       setBanner(NAV_ICON[next.cmd] || '↑', text, d, `${fmtDist(remaining)} ${subTo}`);
       const far = leg.type === 'walk' ? 80 : 180, near = leg.type === 'walk' ? 15 : 35;
       const key = `${nav.i}:${next.idx}`;
       if (d <= near && !nav.spoken.has(`${key}:n`)) { nav.spoken.add(`${key}:n`); nav.spoken.add(`${key}:f`); speak(text); }
-      else if (d <= far && d > near * 2 && !nav.spoken.has(`${key}:f`)) { nav.spoken.add(`${key}:f`); speak(`In ${roundDist(d)}, ${text.charAt(0).toLowerCase()}${text.slice(1)}.`); }
+      else if (d <= far && d > near * 2 && !nav.spoken.has(`${key}:f`)) { nav.spoken.add(`${key}:f`); speak(`Daqui a ${roundDist(d)}, ${text.charAt(0).toLowerCase()}${text.slice(1)}.`); }
     } else {
-      setBanner('🏁', leg.to && leg.to.id ? `Continue to Gira station ${leg.to.id}` : 'Continue to the destination', remaining, leg.to && leg.to.name ? leg.to.name : '');
+      setBanner('🏁', leg.to && leg.to.id ? `Segue até à estação Gira ${leg.to.id}` : 'Segue até ao destino', remaining, leg.to && leg.to.name ? leg.to.name : '');
     }
     updateNavBar(remaining);
   }
@@ -847,7 +874,7 @@
   async function reroute(p) {
     const leg = nav.legs[nav.i];
     nav.rerouting = true; nav.lastReroute = Date.now();
-    speak('Recalculating.');
+    speak('A recalcular.');
     try {
       const plan = state.plan;
       if (leg.type === 'walk') {
@@ -866,7 +893,7 @@
       if (nav.sim) nav.sim.reset();
     } catch (e) {
       console.error(e);
-      toast('Could not recalculate. Head back to the route.');
+      toast('Não foi possível recalcular. Volta ao percurso.');
     } finally {
       nav.rerouting = false;
     }
