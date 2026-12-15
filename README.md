@@ -14,7 +14,7 @@ The interface and voice prompts are in Portuguese (pt-PT); the code and docs are
 - The bike leg is drawn **green** on bike lanes and **orange** on roads; walking legs are dotted.
 - Summary with time, distance, % on bike lanes and station names.
 - **Lane priority** slider, from “Balanced” to “Bike lanes only” (sets the profile's `road_penalty`: 1, 2, 4, 8, 25).
-- **Navigation**: next-manoeuvre banner, optional voice, off-route warning with automatic recalculation, and automatic switching between walking and riding legs at the stations. The camera follows you like a car navigator: it zooms in as a turn gets close, zooms out on long stretches and looks ahead along the route.
+- **Navigation**: next-manoeuvre banner, optional voice, off-route warning with automatic recalculation, and automatic switching between walking and riding legs at the stations. The camera follows you like a car navigator: it zooms in as a turn gets close, zooms out on long stretches and looks ahead along the route. By default it uses a **3D view** (tilted, turned to your direction of travel, with see-through 3D buildings), drawn with MapLibre on top of the planning map; the 2D/3D button switches back to the flat top-down view.
 - **Live position** button: first tap turns it on and centres, second re-centres, third turns it off. Keeps the screen awake where the browser allows.
 - **Base maps**: Clean and Colourful (OpenFreeMap vector tiles), Cycling (CyclOSM) and Satellite (Esri World Imagery).
 - **Export**: open each leg in Google Maps, or download a GPX of the exact route for apps like OsmAnd, Organic Maps or Komoot.

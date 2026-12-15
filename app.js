@@ -757,6 +757,8 @@
     nav.active = true; nav.i = 0; nav.off = 0; nav.spoken.clear(); nav.camZoom = null; nav.camCount = 0;
     document.body.classList.add('navigating');
     $('nav-voice').textContent = nav.voice ? '🔊' : '🔇';
+    $('nav-3d').hidden = !has3d();
+    set3d(view3d.on);
     showLegStart();
     speak('Navegação iniciada.');
     if (SIM) startSim();
@@ -767,7 +769,7 @@
   function stopNav(msg) {
     nav.active = false;
     stopSim();
-    document.body.classList.remove('navigating');
+    document.body.classList.remove('navigating', 'nav3d');
     if (msg) toast(msg);
     setTimeout(fitRoute, 50);
   }
@@ -800,6 +802,94 @@
     $('nav-leg').textContent = nav.legs.length > 1 ? `Etapa ${nav.i + 1} de ${nav.legs.length} · ${leg.type === 'walk' ? 'a pé' : 'bicicleta'}` : '';
   }
 
+  // ---------- 3D navigation view ----------
+  // A separate MapLibre map, tilted and turned to the direction of travel, shown only while navigating.
+  // Leaflet cannot tilt or rotate, so the planning map stays in Leaflet and this one takes over on top.
+  const view3d = { map: null, ready: false, marker: null, on: true, lastBearing: 0 };
+  try { view3d.on = localStorage.getItem('mapsgira.3d') !== '0'; } catch (_) {}
+  const has3d = () => !!(window.maplibregl && (!maplibregl.supported || maplibregl.supported()));
+  const toLonLat = (pts) => pts.map((q) => [q[1], q[0]]);
+  function routeGeoJSON() {
+    const plan = state.plan, f = [];
+    const add = (kind, pts) => { if (pts && pts.length > 1) f.push({ type: 'Feature', properties: { kind }, geometry: { type: 'LineString', coordinates: toLonLat(pts) } }); };
+    if (plan) {
+      if (plan.walk) add('walk', plan.walk.coords);
+      if (plan.w1) add('walk', plan.w1.coords);
+      if (plan.w2) add('walk', plan.w2.coords);
+      if (plan.bike) for (const p of plan.bike.pieces) add(p.infra ? 'infra' : 'road', p.pts);
+    }
+    return { type: 'FeatureCollection', features: f };
+  }
+  function stationsGeoJSON() {
+    const plan = state.plan, f = [];
+    if (plan && plan.sA) for (const [s, n] of [[plan.sA, 'A'], [plan.sB, 'B']]) f.push({ type: 'Feature', properties: { n }, geometry: { type: 'Point', coordinates: [s.lon, s.lat] } });
+    if (state.to) f.push({ type: 'Feature', properties: { n: '🏁' }, geometry: { type: 'Point', coordinates: [state.to.lon, state.to.lat] } });
+    return { type: 'FeatureCollection', features: f };
+  }
+  function ensure3d(centre) {
+    if (view3d.map) { view3d.map.resize(); return view3d.map; }
+    const m = new maplibregl.Map({
+      container: 'map3d', style: 'https://tiles.openfreemap.org/styles/liberty',
+      center: [centre.lon, centre.lat], zoom: 17, pitch: 60, bearing: 0, maxPitch: 70,
+      attributionControl: { compact: true },
+    });
+    m.on('load', () => {
+      m.addSource('route', { type: 'geojson', data: routeGeoJSON() });
+      m.addSource('marks', { type: 'geojson', data: stationsGeoJSON() });
+      m.addLayer({ id: 'route-casing', type: 'line', source: 'route', filter: ['!=', ['get', 'kind'], 'walk'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 7, 18, 16] } });
+      m.addLayer({ id: 'route-bike', type: 'line', source: 'route', filter: ['!=', ['get', 'kind'], 'walk'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['match', ['get', 'kind'], 'infra', '#12a150', '#f08c00'], 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 4, 18, 10] } });
+      m.addLayer({ id: 'route-walk', type: 'line', source: 'route', filter: ['==', ['get', 'kind'], 'walk'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#5b6b7a', 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 7], 'line-dasharray': [0.5, 2] } });
+      m.addLayer({ id: 'marks', type: 'circle', source: 'marks', paint: { 'circle-radius': 11, 'circle-color': '#0f7b4b', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3, 'circle-pitch-alignment': 'map' } });
+      m.addLayer({ id: 'marks-label', type: 'symbol', source: 'marks', layout: { 'text-field': ['get', 'n'], 'text-size': 13, 'text-font': ['Noto Sans Bold'], 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
+      // See-through buildings so they never hide the route
+      if (m.getLayer('building-3d')) m.setPaintProperty('building-3d', 'fill-extrusion-opacity', 0.45);
+      view3d.ready = true;
+    });
+    // Dragging or rotating by hand stops following, as on the flat map
+    const stopFollow = (e) => { if (e.originalEvent && track.follow) { track.follow = false; btnTrack.classList.remove('following'); } };
+    m.on('dragstart', stopFollow); m.on('rotatestart', stopFollow); m.on('pitchstart', stopFollow);
+    const el = document.createElement('div'); el.className = 'me-arrow';
+    view3d.marker = new maplibregl.Marker({ element: el, rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat([centre.lon, centre.lat]).addTo(m);
+    view3d.map = m;
+    return m;
+  }
+  function refresh3dRoute() {
+    if (!view3d.ready) return;
+    view3d.map.getSource('route').setData(routeGeoJSON());
+    view3d.map.getSource('marks').setData(stationsGeoJSON());
+  }
+  function set3d(on) {
+    view3d.on = on && has3d();
+    try { localStorage.setItem('mapsgira.3d', view3d.on ? '1' : '0'); } catch (_) {}
+    $('nav-3d').textContent = view3d.on ? '2D' : '3D';
+    document.body.classList.toggle('nav3d', nav.active && view3d.on);
+    if (nav.active && view3d.on) {
+      const c = track.last ? { lat: track.last[0], lon: track.last[1] } : state.from;
+      ensure3d(c); refresh3dRoute();
+    }
+    nav.camZoom = null;
+  }
+  $('nav-3d').addEventListener('click', () => set3d(!view3d.on));
+  function bearingTo(a, b) {
+    const t = Math.PI / 180, y = Math.sin((b.lon - a.lon) * t) * Math.cos(b.lat * t);
+    const x = Math.cos(a.lat * t) * Math.sin(b.lat * t) - Math.sin(a.lat * t) * Math.cos(b.lat * t) * Math.cos((b.lon - a.lon) * t);
+    return (Math.atan2(y, x) / t + 360) % 360;
+  }
+  function camera3d(p, leg, along, zoom) {
+    const m = view3d.map; if (!m) return;
+    view3d.marker.setLngLat([p.lon, p.lat]);
+    // Face the direction of the route a little ahead (smooths out GPS jitter)
+    let bearing = view3d.lastBearing;
+    if (leg) {
+      const q = pointAt(leg, Math.min(leg.total, along + 35));
+      if (haversine(p, { lat: q[0], lon: q[1] }) > 5) bearing = bearingTo(p, { lat: q[0], lon: q[1] });
+    }
+    view3d.lastBearing = bearing;
+    view3d.marker.setRotation(bearing);
+    if (!track.follow) return;
+    m.easeTo({ center: [p.lon, p.lat], zoom: zoom + 0.6, bearing, pitch: 60, duration: 900, padding: { top: Math.round(m.getContainer().clientHeight * 0.45), bottom: 0, left: 0, right: 0 } });
+  }
+
   // Navigation camera (like Google Maps): zoom in when a manoeuvre is close, zoom out on long
   // stretches, and keep the map centred a little ahead of you along the route.
   const CAM_ZOOM = [[60, 18], [200, 17], [500, 16], [Infinity, 15]];
@@ -815,6 +905,7 @@
       if (nav.camCount >= 3) { nav.camZoom = z; nav.camCount = 0; }
     } else nav.camCount = 0;
     const zoom = nav.camZoom;
+    if (view3d.on && view3d.map && document.body.classList.contains('nav3d')) { camera3d(p, leg, along, zoom); return; }
     // Look ahead about a quarter of the screen height along the route
     const metresPerPx = 156543.03 * Math.cos(p.lat * Math.PI / 180) / 2 ** zoom;
     const ahead = pointAt(leg, Math.min(leg.total, along + metresPerPx * map.getSize().y * 0.22));
@@ -846,7 +937,8 @@
       setBanner('⚠️', 'Fora da rota', s.d, nav.off >= 3 ? 'A recalcular…' : 'Volta ao percurso ou espera pelo recálculo');
       if (nav.off >= 3 && !nav.rerouting && Date.now() - nav.lastReroute > 15000) reroute(p);
       updateNavBar(remaining);
-      if (track.follow) map.setView([p.lat, p.lon], 17, { animate: true });
+      if (document.body.classList.contains('nav3d')) camera3d(p, null, 0, 17);
+      else if (track.follow) map.setView([p.lat, p.lon], 17, { animate: true });
       return;
     }
     nav.off = 0;
@@ -890,6 +982,7 @@
       prepLeg(leg);
       nav.off = 0;
       drawPlan(plan, false);
+      refresh3dRoute();
       if (nav.sim) nav.sim.reset();
     } catch (e) {
       console.error(e);
