@@ -31,6 +31,15 @@ On GitHub's free plan, Pages only publishes public repositories. Any other stati
 
 HTTPS matters: browsers only give a page your location over `https://` (or on `localhost`).
 
+## Install it on a phone
+
+The page is a Progressive Web App: it has a manifest, icons and a service worker, so it can be installed and opens full-screen like an app.
+
+- **iPhone (Safari)**: tap **Share** → **Add to Home Screen**.
+- **Android (Chrome)**: menu (⋮) → **Install app** (or use the button in the page's ⓘ dialog).
+
+The service worker caches the app files and the libraries, so it opens instantly and shows the map even with a poor connection; routing, address search and map tiles still need the network. After you publish a new version, it shows up the next time the app is opened. If you change the list of files, bump `CACHE` in `sw.js`.
+
 ## Run it locally
 
 Open `index.html` in a browser, or serve the folder to test location features:
@@ -58,6 +67,7 @@ Open `http://localhost:8000/?sim` (or `?sim=20` to move 20× faster, `?sim=20&de
 ### Files
 
 - `index.html`, `style.css`, `app.js`: the page.
+- `manifest.webmanifest`, `sw.js`, `icons/`: what makes it installable as an app.
 - `data/bike-lanes.brf`: the BRouter profile. It is the standard `trekking` profile plus a `road_penalty` parameter and an `is_cycle_infra` rule that multiplies the cost of every way without bike infrastructure.
 - `data/profile.js`: the same profile as a JavaScript string, so the page also works when opened from disk. If you edit the `.brf`, regenerate it:
 
