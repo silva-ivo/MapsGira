@@ -11,6 +11,7 @@ Página web (pensada para o telemóvel) que calcula percursos de bicicleta em Li
 - Resumo com tempo, distância, % em ciclovia e nomes das estações.
 - **Rigor**: de “Equilibrado” a “Só ciclovias” (muda o `road_penalty` do perfil: 1, 2, 4, 8, 25).
 - **Posição ao vivo** (botão redondo): 1.º toque liga e centra, 2.º volta a centrar, 3.º desliga. Mantém o ecrã ligado onde o browser deixa.
+- **Navegação** (“Iniciar navegação”): faixa com a próxima manobra e distância, voz opcional (🔊), aviso e recálculo automático quando sais da rota (> ~40 m, 3 leituras seguidas), e passagem automática a pé → bicicleta → a pé ao chegar às estações. Instruções do BRouter (`&timode=2`, `properties.voicehints`). Só funciona com a página aberta e o ecrã ligado.
 - O percurso fica no endereço (`#de=…&para=…`), por isso dá para guardar ou partilhar o link.
 
 ## Como funciona
@@ -39,6 +40,8 @@ python3 -m http.server 8000
 ```
 
 A localização só funciona em `https://` ou em `localhost`.
+
+**Simular a navegação no computador:** abre `http://localhost:8000/?sim` (ou `?sim=20` para ir 20x mais depressa, `?sim=20&desvio` para forçar um desvio e testar o recálculo), escolhe o percurso e carrega em “Iniciar navegação”.
 
 ## Publicar
 
