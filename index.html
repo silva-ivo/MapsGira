@@ -8,6 +8,7 @@
   <title>MapsGira · rotas por ciclovias</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,6 +16,10 @@
 
   <!-- Painel de pesquisa -->
   <section id="panel" class="card">
+    <button id="compact" type="button" aria-label="Editar percurso">
+      <span class="c-route"><span class="dot dot-from"></span><span id="c-from"></span><span class="c-arrow">→</span><span class="dot dot-to"></span><span id="c-to"></span></span>
+      <span class="c-sub"><span id="c-opts"></span><span class="c-edit">Editar</span></span>
+    </button>
     <div class="field" data-which="from">
       <span class="dot dot-from" aria-hidden="true"></span>
       <input id="in-from" type="search" placeholder="De: morada, estação ou toque no mapa" autocomplete="off" enterkeyhint="search">
@@ -40,6 +45,12 @@
       <span id="rigor-label">Muito ciclovias</span>
     </div>
   </section>
+
+  <!-- Mapa de fundo -->
+  <button id="btn-layers" class="fab fab-small" title="Mudar mapa de fundo" aria-label="Mudar mapa de fundo">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 3 2 8.5l10 5.5 10-5.5L12 3zm0 13.2-7.6-4.2L2 13.3l10 5.5 10-5.5-2.4-1.3-7.6 4.2z"/></svg>
+  </button>
+  <div id="layers-menu" class="card" hidden></div>
 
   <!-- Botão de posição ao vivo -->
   <button id="btn-track" class="fab" title="Mostrar a minha posição" aria-label="Mostrar a minha posição" aria-pressed="false">
@@ -86,6 +97,8 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
+  <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js" crossorigin=""></script>
   <script src="data/stations.js"></script>
   <script src="data/profile.js"></script>
   <script src="app.js"></script>

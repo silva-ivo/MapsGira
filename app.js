@@ -32,11 +32,35 @@
 
   // ---------- Mapa ----------
   const map = L.map('map', { zoomControl: false, attributionControl: true }).setView(LISBON, 13);
-  // Mosaicos padrão do OpenStreetMap (sem chave; uso moderado, com atribuição)
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  }).addTo(map);
+  // Mapas de fundo (todos sem chave). Os vetoriais (OpenFreeMap) caem para o OSM se não houver WebGL.
+  const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+  const osmLayer = () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: OSM_ATTR });
+  const vector = (style) => () => (L.maplibreGL && window.maplibregl && (!maplibregl.supported || maplibregl.supported())
+    ? L.maplibreGL({ style: `https://tiles.openfreemap.org/styles/${style}`, attribution: `<a href="https://openfreemap.org">OpenFreeMap</a> ${OSM_ATTR}` })
+    : osmLayer());
+  const BASEMAPS = {
+    clean: { label: 'Limpo', make: vector('positron') },
+    color: { label: 'Colorido', make: vector('liberty') },
+    bike: {
+      label: 'Ciclismo',
+      make: () => L.tileLayer('https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png', { maxZoom: 20, subdomains: 'abc', attribution: `<a href="https://www.cyclosm.org">CyclOSM</a> ${OSM_ATTR}` }),
+    },
+    sat: {
+      label: 'Satélite',
+      make: () => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagens &copy; Esri, Maxar, Earthstar Geographics' }),
+    },
+  };
+  let baseKey = 'clean', baseLayer = null;
+  try { const k = localStorage.getItem('mapsgira.base'); if (BASEMAPS[k]) baseKey = k; } catch (_) {}
+  function setBase(k) {
+    if (baseLayer) map.removeLayer(baseLayer);
+    baseKey = k;
+    try { baseLayer = BASEMAPS[k].make(); } catch (_) { baseLayer = osmLayer(); }
+    baseLayer.addTo(map);
+    document.body.classList.toggle('base-sat', k === 'sat');
+    document.querySelectorAll('#layers-menu button').forEach((b) => b.classList.toggle('active', b.dataset.base === k));
+    try { localStorage.setItem('mapsgira.base', k); } catch (_) {}
+  }
   state.routeLayers.addTo(map);
 
   const $ = (id) => document.getElementById(id);
@@ -45,7 +69,8 @@
   // ---------- Estações ----------
   const stations = (window.GIRA_STATIONS || []).map((s) => ({ ...s, label: `${s.id} · ${s.name}` }));
   const stationLayer = L.layerGroup().addTo(map);
-  const stationIcon = L.divIcon({ className: '', html: '<div class="st-icon"></div>', iconSize: [14, 14], iconAnchor: [7, 7] });
+  const BIKE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 20.5A3.5 3.5 0 1 1 5 13.5a3.5 3.5 0 0 1 0 7zm0-1.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm14 1.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7zm0-1.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM12.4 9.3 14.6 12H18v1.5h-4.1l-2.1-2.6-2.1 2.1 2.3 1.7V19h-1.5v-3.6l-3-2.2a1 1 0 0 1-.1-1.5l3.3-3.3a1 1 0 0 1 1.5.1zM15.5 7.5a1.75 1.75 0 1 1 0-3.5 1.75 1.75 0 0 1 0 3.5z"/></svg>';
+  const stationIcon = L.divIcon({ className: 'st-wrap', html: `<div class="st-icon">${BIKE_SVG}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] });
   for (const s of stations) {
     L.marker([s.lat, s.lon], { icon: stationIcon, title: s.label, keyboard: false })
       .bindPopup(() => stationPopup(s))
@@ -63,9 +88,24 @@
     return div;
   }
   // Esconde as estações quando o mapa está muito afastado (menos ruído)
-  map.on('zoomend', () => {
-    if (map.getZoom() < 12) map.removeLayer(stationLayer); else if (!map.hasLayer(stationLayer)) map.addLayer(stationLayer);
+  function zoomClass() {
+    const z = map.getZoom();
+    if (z < 12) map.removeLayer(stationLayer); else if (!map.hasLayer(stationLayer)) map.addLayer(stationLayer);
+    map.getContainer().classList.toggle('z-near', z >= 15);
+  }
+  map.on('zoomend', zoomClass);
+  zoomClass();
+
+  // Escolha do mapa de fundo
+  const layersMenu = $('layers-menu');
+  layersMenu.innerHTML = Object.entries(BASEMAPS).map(([k, b]) => `<button type="button" data-base="${k}"><span class="sw sw-${k}"></span>${b.label}</button>`).join('');
+  $('btn-layers').addEventListener('click', (e) => { e.stopPropagation(); layersMenu.hidden = !layersMenu.hidden; });
+  layersMenu.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-base]'); if (!b) return;
+    setBase(b.dataset.base); layersMenu.hidden = true;
   });
+  document.addEventListener('click', (e) => { if (!layersMenu.hidden && !layersMenu.contains(e.target)) layersMenu.hidden = true; });
+  setBase(baseKey);
 
   // ---------- Utilitários ----------
   function esc(t) { return String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -261,6 +301,21 @@
     return 'Não foi possível obter a localização.';
   }
 
+  // ---------- Painel recolhido (quando já há percurso) ----------
+  function compactPanel(on) {
+    const ae = document.activeElement;
+    const editing = ae && ae !== document.body && $('panel').contains(ae) && ae.id !== 'compact';
+    if (on && (editing || !state.from || !state.to)) return;
+    document.body.classList.toggle('compact', on);
+    if (on) {
+      $('c-from').textContent = shortLabel(state.from.label);
+      $('c-to').textContent = shortLabel(state.to.label);
+      $('c-opts').textContent = `${state.mode === 'gira' ? 'Gira' : 'Bicicleta própria'} · ${RIGOR[state.rigor].label}`;
+    }
+  }
+  function shortLabel(t) { return String(t).split(',')[0]; }
+  $('compact').addEventListener('click', () => { compactPanel(false); });
+
   // ---------- Opções ----------
   document.querySelectorAll('.seg-btn').forEach((b) => b.addEventListener('click', () => {
     state.mode = b.dataset.mode;
@@ -378,7 +433,7 @@
   async function route(fit = true) {
     const { from, to } = state;
     state.routeLayers.clearLayers();
-    if (!from || !to) { showSheet(false); return; }
+    if (!from || !to) { showSheet(false); compactPanel(false); return; }
     const id = ++state.reqId;
     loading(true);
     try {
@@ -397,6 +452,7 @@
       }
       if (id !== state.reqId) return;
       state.plan = plan;
+      compactPanel(true);
       renderSummary(plan);
       drawPlan(plan, fit);
     } catch (e) {

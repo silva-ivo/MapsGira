@@ -21,7 +21,7 @@ Página web (pensada para o telemóvel) que calcula percursos de bicicleta em Li
 - A pé: perfil `hiking-mountain` do BRouter, a 4,5 km/h.
 - Moradas: [Photon](https://photon.komoot.io) (OpenStreetMap), limitado à zona de Lisboa.
 - Estações: `data/stations.js`, 196 posições copiadas do CityBikes em 15/12/2026. Sem disponibilidade em tempo real (os dados estão parados desde 23/10/2026).
-- Mapa: Leaflet + mosaicos padrão do OpenStreetMap (tile.openstreetmap.org).
+- Mapa: Leaflet. Mapas de fundo à escolha (botão de camadas): Limpo e Colorido (OpenFreeMap, vetoriais via MapLibre), Ciclismo (CyclOSM) e Satélite (Esri World Imagery). Todos sem chave.
 
 ## Limitações
 
